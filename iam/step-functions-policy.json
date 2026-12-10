@@ -1,0 +1,43 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokePipelineLambdas",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:InvokeFunction"
+      ],
+      "Resource": [
+        "arn:aws:lambda:ap-south-1:REPLACE_WITH_ACCOUNT_ID:function:ingest-google-drive-customers",
+        "arn:aws:lambda:ap-south-1:REPLACE_WITH_ACCOUNT_ID:function:ingest-onedrive-products",
+        "arn:aws:lambda:ap-south-1:REPLACE_WITH_ACCOUNT_ID:function:trigger-redshift-gold",
+        "arn:aws:lambda:ap-south-1:REPLACE_WITH_ACCOUNT_ID:function:trigger-snowflake-gold"
+      ]
+    },
+    {
+      "Sid": "RunGlueJob",
+      "Effect": "Allow",
+      "Action": [
+        "glue:StartJobRun",
+        "glue:GetJobRun",
+        "glue:GetJobRuns"
+      ],
+      "Resource": "arn:aws:glue:ap-south-1:REPLACE_WITH_ACCOUNT_ID:job/bronze-to-silver-medallion"
+    },
+    {
+      "Sid": "RunAndMonitorSilverCrawlers",
+      "Effect": "Allow",
+      "Action": [
+        "glue:StartCrawler",
+        "glue:GetCrawler",
+        "glue:GetCrawlerMetrics"
+      ],
+      "Resource": [
+        "arn:aws:glue:ap-south-1:REPLACE_WITH_ACCOUNT_ID:crawler/silver-transactions-crawler",
+        "arn:aws:glue:ap-south-1:REPLACE_WITH_ACCOUNT_ID:crawler/silver-customer-crawler",
+        "arn:aws:glue:ap-south-1:REPLACE_WITH_ACCOUNT_ID:crawler/silver-products-crawler",
+        "arn:aws:glue:ap-south-1:REPLACE_WITH_ACCOUNT_ID:crawler/silver-sales-enriched-crawler"
+      ]
+    }
+  ]
+}

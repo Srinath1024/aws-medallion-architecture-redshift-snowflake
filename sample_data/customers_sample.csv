@@ -1,0 +1,11 @@
+customer_id,customer_name,email,city,created_date
+C001,Aarav Mehta,aarav@example.com,Hyderabad,2025-01-10
+C002,Diya Rao,diya@example.com,Vijayawada,2025-02-12
+C003,Ishaan Nair,ishaan@example.com,Bengaluru,2025-03-14
+C004,Anaya Shah,anaya@example.com,Chennai,2025-04-16
+C005,Kabir Reddy,kabir@example.com,Mumbai,2025-05-18
+C006,Meera Iyer,meera@example.com,Pune,2025-06-20
+C007,Arjun Das,arjun@example.com,Hyderabad,2025-07-22
+C008,Sara Khan,sara@example.com,Vijayawada,2025-08-24
+C009,Neil Thomas,neil@example.com,Bengaluru,2025-09-26
+C010,Tara Joshi,tara@example.com,Chennai,2025-10-28

@@ -1,0 +1,66 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WriteLambdaLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-south-1:REPLACE_WITH_ACCOUNT_ID:log-group:/aws/lambda/*"
+    },
+    {
+      "Sid": "ReadBronzeAndWriteLandingAndBronze",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::aws-medallion-demo-1024/landing/*",
+        "arn:aws:s3:::aws-medallion-demo-1024/bronze/*"
+      ]
+    },
+    {
+      "Sid": "ListProjectBucketPrefixes",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::aws-medallion-demo-1024",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "landing/*",
+            "bronze/*",
+            "silver/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ReadIngestionAndSnowflakeSecrets",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:ap-south-1:REPLACE_WITH_ACCOUNT_ID:secret:medallion/google-drive-*",
+        "arn:aws:secretsmanager:ap-south-1:REPLACE_WITH_ACCOUNT_ID:secret:medallion/onedrive-*",
+        "arn:aws:secretsmanager:ap-south-1:REPLACE_WITH_ACCOUNT_ID:secret:medallion/snowflake/lambda-*"
+      ]
+    },
+    {
+      "Sid": "InvokeRedshiftDataAPI",
+      "Effect": "Allow",
+      "Action": [
+        "redshift-data:ExecuteStatement",
+        "redshift-data:DescribeStatement",
+        "redshift-data:GetStatementResult"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

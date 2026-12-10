@@ -1,0 +1,11 @@
+product_id,product_name,category,list_price
+P001,Wireless Mouse,Accessories,500
+P002,USB-C Hub,Accessories,600
+P003,Laptop Stand,Office,700
+P004,Mechanical Keyboard,Accessories,800
+P005,Webcam,Electronics,900
+P006,Headset,Electronics,1000
+P007,Portable SSD,Storage,1100
+P008,Monitor Arm,Office,1200
+P009,Docking Station,Electronics,1500
+P010,Wi-Fi Router,Networking,1444

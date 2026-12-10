@@ -1,0 +1,235 @@
+{
+  "Comment": "Event-driven AWS Medallion Architecture: ingestion, Bronze-to-Silver ETL, Glue crawlers, and parallel Redshift and Snowflake Gold loading",
+  "StartAt": "IngestGoogleDriveCustomers",
+  "States": {
+    "IngestGoogleDriveCustomers": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:ap-south-1:375019531516:function:ingest-google-drive-customers",
+        "Payload": {}
+      },
+      "ResultPath": "$.googleDriveResult",
+      "Next": "IngestOneDriveProducts"
+    },
+    "IngestOneDriveProducts": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:ap-south-1:375019531516:function:ingest-onedrive-products",
+        "Payload": {}
+      },
+      "ResultPath": "$.oneDriveResult",
+      "Next": "RunBronzeToSilverGlueJob"
+    },
+    "RunBronzeToSilverGlueJob": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "bronze-to-silver-medallion"
+      },
+      "ResultPath": "$.glueResult",
+      "Next": "StartTransactionsCrawler"
+    },
+    "StartTransactionsCrawler": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+      "Parameters": {
+        "Name": "silver-transactions-crawler"
+      },
+      "ResultPath": null,
+      "Next": "WaitForTransactionsCrawler"
+    },
+    "WaitForTransactionsCrawler": {
+      "Type": "Wait",
+      "Seconds": 20,
+      "Next": "GetTransactionsCrawlerStatus"
+    },
+    "GetTransactionsCrawlerStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:getCrawler",
+      "Parameters": {
+        "Name": "silver-transactions-crawler"
+      },
+      "ResultPath": "$.transactionsCrawlerStatus",
+      "Next": "CheckTransactionsCrawlerStatus"
+    },
+    "CheckTransactionsCrawlerStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.transactionsCrawlerStatus.Crawler.State",
+          "StringEquals": "READY",
+          "Next": "StartCustomersCrawler"
+        }
+      ],
+      "Default": "WaitForTransactionsCrawler"
+    },
+    "StartCustomersCrawler": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+      "Parameters": {
+        "Name": "silver-customer-crawler"
+      },
+      "ResultPath": null,
+      "Next": "WaitForCustomersCrawler"
+    },
+    "WaitForCustomersCrawler": {
+      "Type": "Wait",
+      "Seconds": 20,
+      "Next": "GetCustomersCrawlerStatus"
+    },
+    "GetCustomersCrawlerStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:getCrawler",
+      "Parameters": {
+        "Name": "silver-customer-crawler"
+      },
+      "ResultPath": "$.customersCrawlerStatus",
+      "Next": "CheckCustomersCrawlerStatus"
+    },
+    "CheckCustomersCrawlerStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.customersCrawlerStatus.Crawler.State",
+          "StringEquals": "READY",
+          "Next": "StartProductsCrawler"
+        }
+      ],
+      "Default": "WaitForCustomersCrawler"
+    },
+    "StartProductsCrawler": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+      "Parameters": {
+        "Name": "silver-products-crawler"
+      },
+      "ResultPath": null,
+      "Next": "WaitForProductsCrawler"
+    },
+    "WaitForProductsCrawler": {
+      "Type": "Wait",
+      "Seconds": 20,
+      "Next": "GetProductsCrawlerStatus"
+    },
+    "GetProductsCrawlerStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:getCrawler",
+      "Parameters": {
+        "Name": "silver-products-crawler"
+      },
+      "ResultPath": "$.productsCrawlerStatus",
+      "Next": "CheckProductsCrawlerStatus"
+    },
+    "CheckProductsCrawlerStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.productsCrawlerStatus.Crawler.State",
+          "StringEquals": "READY",
+          "Next": "StartSalesEnrichedCrawler"
+        }
+      ],
+      "Default": "WaitForProductsCrawler"
+    },
+    "StartSalesEnrichedCrawler": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+      "Parameters": {
+        "Name": "silver-sales-enriched-crawler"
+      },
+      "ResultPath": null,
+      "Next": "WaitForSalesEnrichedCrawler"
+    },
+    "WaitForSalesEnrichedCrawler": {
+      "Type": "Wait",
+      "Seconds": 20,
+      "Next": "GetSalesEnrichedCrawlerStatus"
+    },
+    "GetSalesEnrichedCrawlerStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:glue:getCrawler",
+      "Parameters": {
+        "Name": "silver-sales-enriched-crawler"
+      },
+      "ResultPath": "$.salesEnrichedCrawlerStatus",
+      "Next": "CheckSalesEnrichedCrawlerStatus"
+    },
+    "CheckSalesEnrichedCrawlerStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.salesEnrichedCrawlerStatus.Crawler.State",
+          "StringEquals": "READY",
+          "Next": "LoadGoldLayer"
+        }
+      ],
+      "Default": "WaitForSalesEnrichedCrawler"
+    },
+    "LoadGoldLayer": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "LoadRedshiftGold",
+          "States": {
+            "LoadRedshiftGold": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "arn:aws:lambda:ap-south-1:375019531516:function:trigger-redshift-gold",
+                "Payload": {}
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 5,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2
+                }
+              ],
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "LoadSnowflakeGold",
+          "States": {
+            "LoadSnowflakeGold": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "arn:aws:lambda:ap-south-1:375019531516:function:trigger-snowflake-gold",
+                "Payload": {}
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 5,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2
+                }
+              ],
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.goldResults",
+      "Next": "PipelineCompleted"
+    },
+    "PipelineCompleted": {
+      "Type": "Succeed"
+    }
+  }
+}
