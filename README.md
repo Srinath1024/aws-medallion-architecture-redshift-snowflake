@@ -325,7 +325,3 @@ The current implementation is a functional demonstration. The following improvem
 These are proposed enhancements and should not be interpreted as features already implemented.
 
 ---
-
-## Author
-
-Add your name, LinkedIn profile, and contact information here if you want to use this repository as a public portfolio project.
